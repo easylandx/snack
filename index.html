@@ -218,7 +218,12 @@ async function loadCatalog(){let j=null;try{const r=await fetch('products.json?v
  /* AI-made products now use ids from 100000 up, so they can never clash with the catalog */
  {const mp={};S.extra.forEach(p=>{if(p.id<100000){const n=Math.max(99999,...S.extra.map(x=>x.id))+1;mp[p.id]=n;p.id=n}});if(Object.keys(mp).length){const c={};Object.entries(S.cart).forEach(([k,v])=>c[mp[k]??k]=v);S.cart=c;S.orders.forEach(o=>o.items=o.items.map(([i,q])=>[mp[i]??i,q]));S.viewed=(S.viewed||[]).map(i=>mp[i]??i);put('sn1',S)}}
  return true}
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+/* Persistencia: localStorage + copia de respaldo en window.name (sobrevive a recargas aunque el navegador/iframe bloquee el almacenamiento) */
+const WN=(()=>{try{const o=JSON.parse(window.name);return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}})(),MIRROR={sn1:1,'sn-lang':1};
+const load=(k,d)=>{let r=null;try{r=localStorage.getItem(k)}catch(e){}if(r==null&&MIRROR[k]&&WN[k]!=null)r=WN[k];try{return JSON.parse(r)||d}catch(e){return d}},
+put=(k,v)=>{const s=JSON.stringify(v);if(MIRROR[k]){WN[k]=s;try{window.name=JSON.stringify(WN)}catch(e){}}
+ try{localStorage.setItem(k,s)}catch(e){try{['snimg','snchat','sncat'].forEach(x=>{if(x!=k)localStorage.removeItem(x)});localStorage.setItem(k,s)}catch(e2){}}};
+addEventListener('pagehide',()=>{try{put('sn1',S)}catch(e){}});
 const now=Date.now(),day=864e5;
 let S=load('sn1',{cart:{},ai:0,pi:0,extra:[],rvs:{},addrs:[{n:'Alex Imaginary',s:'42 Unicorn Lane, Apt 9',c:'Dreamville, 00001, Fantasia'},{n:'Sam Sprinkles',s:'7 Rainbow Road',c:'Cloud City, 12345, Fantasia'}],
  orders:[{id:'114-4021877-0420',t:now-9*day,eta:now-6*day,items:[[0,1],[16,2]],tot:149.4,a:'Alex Imaginary, 42 Unicorn Lane',pay:'Visa ending in 4242'},{id:'114-9930214-9913',t:now-4*day,eta:now-1*day,items:[[20,1]],tot:70.1,a:'Alex Imaginary, 42 Unicorn Lane',pay:'Snack Gift Card'}]});
